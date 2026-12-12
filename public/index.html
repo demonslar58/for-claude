@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NovaProxy</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--line:#28344d;--muted:#9aa9c4;--accent:#79a7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf2ff;font:15px system-ui, sans-serif}
+header{padding:22px max(20px,calc((100% - 1100px)/2));border-bottom:1px solid var(--line);background:#10182a}
+h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:var(--muted)}
+main{max-width:1100px;margin:24px auto;padding:0 18px}
+.toolbar,.tabs,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.toolbar{display:flex;gap:9px;padding:12px;flex-wrap:wrap}
+input{flex:1;min-width:220px;background:#0b1222;border:1px solid var(--line);border-radius:9px;padding:12px;color:white;font:inherit}
+button{border:1px solid #3c5278;background:#243858;color:white;border-radius:9px;padding:10px 14px;font:inherit;cursor:pointer}
+button:hover{background:#304a73}.tabs{display:flex;gap:7px;padding:9px;margin-top:12px;overflow:auto}
+.tab{white-space:nowrap}.tab.active{background:#36578b}
+.panel{margin-top:12px;overflow:hidden}.bar{padding:10px 14px;color:var(--muted);border-bottom:1px solid var(--line);font-size:13px}
+iframe{display:block;width:100%;height:65vh;min-height:420px;border:0;background:white}
+.note{color:var(--muted);font-size:13px;line-height:1.5;margin:14px 2px}
+#status{padding:10px 14px;color:#ffd58b;min-height:40px}
+</style>
+</head>
+<body>
+<header><h1>NovaProxy</h1><p>A self-hosted, allowlist-based web preview</p></header>
+<main>
+  <form class="toolbar" id="nav">
+    <input id="url" type="url" placeholder="https://example.com" aria-label="Website URL" required>
+    <button type="submit">Go</button>
+    <button type="button" id="newTab">New tab</button>
+    <button type="button" id="full">Fullscreen</button>
+  </form>
+  <div class="tabs" id="tabs" aria-label="Browser tabs"></div>
+  <section class="panel">
+    <div class="bar" id="address">No page loaded</div>
+    <iframe id="view" title="Website preview" sandbox=""></iframe>
+    <div id="status">Enter a URL from the server's allowed-host list.</div>
+  </section>
+  <p class="note">This is a restricted preview proxy, not an unrestricted or anonymous proxy. Only hosts explicitly configured on the server can be requested. For safety, redirects and active page scripts are disabled; some sites may not render fully, and many sites prohibit embedding.</p>
+</main>
+<script>
+const tabs=[{url:"",title:"Tab 1"}];let active=0;
+const $=id=>document.getElementById(id);
+function renderTabs(){
+  $("tabs").replaceChildren();
+  tabs.forEach((t,i)=>{const b=document.createElement("button");b.className="tab"+(i===active?" active":"");b.textContent=t.title;b.onclick=()=>{active=i;$("url").value=t.url;renderTabs();if(t.url)load(t.url)};$("tabs").append(b)});
+}
+function load(raw){
+  let u;try{u=new URL(raw)}catch{$("status").textContent="Enter a valid URL, including https://";return}
+  if(!["http:","https:"].includes(u.protocol)){$("status").textContent="Only HTTP and HTTPS are supported.";return}
+  tabs[active].url=u.href;tabs[active].title=u.hostname.slice(0,20);$("url").value=u.href;
+  $("address").textContent="Previewing "+u.href;$("status").textContent="Loading…";
+  $("view").src="/proxy?url="+encodeURIComponent(u.href);renderTabs();
+  $("view").onload=()=>{$("status").textContent="Preview loaded. If it is blank or incomplete, the site may block embedding or require unsupported resources."};
+  $("view").onerror=()=>{$("status").textContent="Could not load this page. Check the allowlist and server log."};
+}
+$("nav").addEventListener("submit",e=>{e.preventDefault();load($("url").value)});
+$("newTab").onclick=()=>{tabs.push({url:"",title:"Tab "+(tabs.length+1)});active=tabs.length-1;$("url").value="";$("view").src="about:blank";$("address").textContent="New tab";$("status").textContent="Enter an allowed URL.";renderTabs()};
+$("full").onclick=()=>{const p=$("view");if(p.requestFullscreen)p.requestFullscreen()};
+renderTabs();
+</script>
+</body></html>
