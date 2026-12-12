@@ -1,7 +1,2 @@
-server.js	Node.js backend
-package.json	Node.js dependencies
-requirements.txt	Python dependencies, if needed
-app.py	Optional Python backend
-README.md	Documentation
-render.yaml	Hosting configuration
-public/index.html	Browser interface
+# NovaProxy currently uses Node.js.
+# No Python dependencies are required.
